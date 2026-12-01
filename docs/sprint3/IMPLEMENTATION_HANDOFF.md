@@ -1,6 +1,6 @@
 # Sprint 3 implementation handoff
 
-Prepared by the implementor agent on 2026-10-18 for the document editor and validator; revised the same day after the validator review (§12). Everything below was run or captured on 2026-10-18; nothing is projected. Unknown or human-only items are marked **[confirm]**.
+Recorded on 2026-10-18; revised the same day after validation (§12). Everything below was run or captured on 2026-10-18; nothing is projected. Unknown or human-only items are marked **[confirm]**.
 
 ## 1. Scope delivered
 
