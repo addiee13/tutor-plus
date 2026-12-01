@@ -114,11 +114,11 @@ Evidence key:
 - [Q] [Actual assessment API scoring/privacy](../evidence/sprint4/native-assessment-policy.json).
 - [W] [Actual isolated signed webhook HTTP observations](../evidence/sprint4/native-delivery-webhook.json). Signed fixtures do not prove external email delivery.
 - [L] [Actual development log privacy canaries](../evidence/sprint4/native-dev-log-privacy.json).
-- [U] Executed unit suites recorded in [the tracker](../planning/IMPLEMENTATION_ORCHESTRATION.md); exact test files remain under tests/unit. No mocked provider result is called real external behavior.
-- [D] Executed development browser workflows and artifact directories recorded in [the tracker](../planning/IMPLEMENTATION_ORCHESTRATION.md) and [independent review](../evidence/SPRINT4_VERIFIER.md). These are not production evidence.
+- [U] Executed unit suites recorded in [quality results](../evidence/sprint4/quality-checks.json); exact test files remain under tests/unit. No mocked provider result is called real external behavior.
+- [D] Executed development browser workflows and artifact directories recorded in [browser results](../evidence/sprint4/browser-summary.json). These are not production evidence.
 
 
 - [P] [Independent local browser evidence summary](../evidence/sprint4/browser-summary.json), with critical desktop/phone workflows and the5-pass quality audit. Earlier harness/infrastructure failures remain recorded separately and are not counted as passes.
-- [F] Frontend Sol production-mode local runs: `/tmp/tutorplus-production-progress-views` (2 passed) and `/tmp/tutorplus-production-phone-baseline` (4 passed); owner inspected the rendered phone captures.
+- [F] Frontend production-mode local runs: `/tmp/tutorplus-production-progress-views` (2 passed) and `/tmp/tutorplus-production-phone-baseline` (4 passed); owner inspected the rendered phone captures.
 - [C] [Critical currency fix](../evidence/sprint4/native-currency-fix.json): actual targeted SQL, not currency conversion or payment-provider proof.
 - [N] [Session transport defect and correction](../evidence/sprint4/session-transport-boundary.json).

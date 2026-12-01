@@ -161,7 +161,6 @@ docs/                   Architecture, requirements, and technical documentation
 
 - [Runtime and environment setup](docs/sprint4/RUNTIME_SETUP.md)
 - [Release and validation records](docs/evidence/SPRINT4_LIVE_RELEASE.md)
-- [Implementation tracker](docs/planning/IMPLEMENTATION_ORCHESTRATION.md)
 - [Requirements traceability](docs/planning/TRACEABILITY.md)
 - [Database design](docs/architecture/SPRINT2_DATABASE.md)
 - [Diagrams](docs/diagrams/README.md)
