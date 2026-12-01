@@ -194,7 +194,7 @@ function RequestForm({
           type="submit"
           disabled={pending || state.success || !selected || !offeredSubjects.length || !hasSlot}
         >
-          {pending ? "Saving reservation…" : "Request reservation — no charge"}
+          {pending ? "Saving reservation…" : "Request reservation"}
         </button>
       </fieldset>
       <FormResult state={state} />
@@ -307,9 +307,7 @@ export function BookingRescheduleForm({
               <input type="checkbox" name="confirmed_move" required />
               <span>I confirm this change to the confirmed session time.</span>
             </label>
-            <p className="hint">
-              The existing booking and financial records are retained. This time change creates no charge.
-            </p>
+            <p className="hint">The existing booking record is retained.</p>
           </>
         )}
         <button type="submit" className="button secondary" disabled={pending || state.success || !hasSlot}>

@@ -17,7 +17,7 @@ function nextActions(isStudent: boolean, isTutor: boolean, isAdmin: boolean): Ac
       key: "request",
       kicker: "Learning",
       title: "Plan your next session.",
-      body: "Request a time with a published tutor. Requests are saved as pending — payment isn’t implemented, so there is no charge.",
+      body: "Request a time with a published tutor and manage your upcoming reservations.",
       href: "/bookings",
       cta: "Request a session",
     });

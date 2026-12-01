@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createUserClient } from "@/lib/supabase/server";
 import { actionFailure } from "@/lib/action-state";
 import { safeMessage } from "@/domains/shared/errors";
 import { cancelBooking, listTutorSlots, requestBooking } from "@/domains/bookings/service";
 import type { BookingActionState, SlotListResult } from "@/domains/bookings/types";
+import { processNotificationOutboxJob } from "@/domains/platform/service";
 
 /** Booking forms lead with the first field problem, since their fields sit far apart on the page. */
 function bookingFailure(error: unknown): BookingActionState {
@@ -17,12 +19,19 @@ function bookingFailure(error: unknown): BookingActionState {
 export async function requestBookingAction(_previous: BookingActionState, form: FormData): Promise<BookingActionState> {
   try {
     const booking = await requestBooking(await createUserClient(), form);
+    after(async () => {
+      try {
+        await processNotificationOutboxJob(process.env.PLATFORM_JOB_SECRET, booking.id);
+      } catch {
+        // The reservation and outbox are already committed; the scheduled worker can retry delivery.
+        console.warn("Booking notification dispatch deferred to the notification worker.");
+      }
+    });
     revalidatePath("/bookings");
     return {
       success: true,
       bookingId: booking.id,
-      message:
-        "Reservation saved. Check its persisted status and hold below. Payment is not implemented; no charge was made by this request.",
+      message: "Reservation saved. Check its status and hold below.",
     };
   } catch (error) {
     return bookingFailure(error);
@@ -36,7 +45,7 @@ export async function cancelBookingAction(_previous: BookingActionState, form: F
     return {
       success: true,
       bookingId: booking.id,
-      message: "Cancellation saved. This action does not issue a payment or refund.",
+      message: "Cancellation saved.",
     };
   } catch (error) {
     return bookingFailure(error);
@@ -76,8 +85,8 @@ export async function rescheduleBookingAction(
       bookingId: booking.id,
       message:
         booking.status === "confirmed"
-          ? "The confirmed session time was changed. The same booking and financial records were retained; no charge was created."
-          : "Reservation moved to the new pending hold. The original reservation was replaced. No payment or confirmation was created.",
+          ? "The confirmed session time was changed. The existing booking record was retained."
+          : "Reservation moved to the new pending hold. The original reservation was replaced.",
     };
   } catch (error) {
     return bookingFailure(error);

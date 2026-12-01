@@ -56,9 +56,6 @@ export default async function BookingDetails({ params }: { params: Promise<{ boo
               Open session & private meeting details →
             </Link>
           )}
-          <p className="hint">
-            Payment is unavailable. This page does not create a charge, refund or payment confirmation.
-          </p>
         </Section>
         <Section title="Time-change history">
           <ul className="workspace-records">

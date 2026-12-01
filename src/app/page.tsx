@@ -115,10 +115,7 @@ export default function Home() {
                 </span>
                 <div className="how-step-copy">
                   <h3>Request a time.</h3>
-                  <p>
-                    Choose a published tutor, a subject, and a time. Your request is saved as pending; no charge is
-                    taken.
-                  </p>
+                  <p>Choose a published tutor, a subject, and a time to request a session.</p>
                 </div>
               </li>
               <li>
@@ -190,7 +187,7 @@ export default function Home() {
                       <dd>$45.00</dd>
                     </div>
                   </dl>
-                  <span className="vignette-note">No charge — payment not implemented</span>
+                  <span className="vignette-note">Temporary hold before confirmation</span>
                 </div>
                 <figcaption>
                   <b>Bookings.</b> Request a reservation and see its saved price, status and hold.
@@ -229,10 +226,7 @@ export default function Home() {
             <div className="next-col">
               <span className="eyebrow">Before you book</span>
               <h2>A request is the first step.</h2>
-              <p>
-                You can choose an open time and save a reservation request. Payment and checkout are unavailable, so a
-                request does not charge you or confirm a session.
-              </p>
+              <p>You can choose an open time and save a reservation request.</p>
               <p>
                 Existing confirmed sessions retain their session workspace, private meeting details and learning
                 records.

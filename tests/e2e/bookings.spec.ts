@@ -47,7 +47,6 @@ test.describe("LIVE UC-04 reservation persistence (explicit disposable fixtures 
       await page.waitForURL("**/dashboard");
       await page.goto("/bookings");
       await expect(page.getByRole("heading", { name: "Bookings.", exact: true })).toBeVisible();
-      await expect(page.getByText("Payment not implemented — no charge.", { exact: true })).toBeVisible();
       await page.getByLabel("Published tutor", { exact: true }).selectOption(process.env.BOOKING_E2E_TUTOR_ID!);
       await page.getByLabel("Subject", { exact: true }).selectOption(process.env.BOOKING_E2E_SUBJECT_ID!);
       await page.getByLabel("Session mode").selectOption(mode);
@@ -69,7 +68,7 @@ test.describe("LIVE UC-04 reservation persistence (explicit disposable fixtures 
         .getByRole("form", { name: "Request a booking" })
         .screenshot({ path: testInfo.outputPath("booking-slot-picker.png") });
       submittedKey = await page.locator('input[name="request_key"]').inputValue();
-      await page.getByRole("button", { name: "Request reservation — no charge" }).click();
+      await page.getByRole("button", { name: "Request reservation" }).click();
       await expect(page.getByRole("status").filter({ hasText: "Reservation saved." })).toBeVisible();
       const saved = await client
         .from("bookings")
