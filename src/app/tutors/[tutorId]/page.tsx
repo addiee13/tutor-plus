@@ -4,8 +4,7 @@ import { SaveTutorControl } from "./save-control";
 import { TutorAvatar } from "@/components/workspace/tutor-avatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Footer, SetupNotice } from "@/components/shell";
-import { DiscoveryHeader } from "@/components/discovery-header";
+import { PublicHeader, Footer, SetupNotice } from "@/components/shell";
 import { Section } from "@/components/workspace/ui";
 import { publicConfig } from "@/lib/supabase/config";
 import { createUserClient } from "@/lib/supabase/server";
@@ -29,7 +28,7 @@ export default async function TutorPage({ params }: { params: Promise<{ tutorId:
   if (publicConfig() && !failure && !tutor) notFound();
   return (
     <>
-      <DiscoveryHeader />
+      <PublicHeader />
       <main id="main" className="container discovery-main">
         <section className="discovery-intro">
           <Link className="small-link" href="/tutors">

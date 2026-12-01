@@ -1,13 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
 import { createUserClient } from "@/lib/supabase/server";
 import { actionFailure } from "@/lib/action-state";
 import { safeMessage } from "@/domains/shared/errors";
 import { cancelBooking, listTutorSlots, requestBooking } from "@/domains/bookings/service";
 import type { BookingActionState, SlotListResult } from "@/domains/bookings/types";
-import { processNotificationOutboxJob } from "@/domains/platform/service";
 
 /** Booking forms lead with the first field problem, since their fields sit far apart on the page. */
 function bookingFailure(error: unknown): BookingActionState {
@@ -19,14 +17,6 @@ function bookingFailure(error: unknown): BookingActionState {
 export async function requestBookingAction(_previous: BookingActionState, form: FormData): Promise<BookingActionState> {
   try {
     const booking = await requestBooking(await createUserClient(), form);
-    after(async () => {
-      try {
-        await processNotificationOutboxJob(process.env.PLATFORM_JOB_SECRET, booking.id);
-      } catch {
-        // The reservation and outbox are already committed; the scheduled worker can retry delivery.
-        console.warn("Booking notification dispatch deferred to the notification worker.");
-      }
-    });
     revalidatePath("/bookings");
     return {
       success: true,
