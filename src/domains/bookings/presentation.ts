@@ -1,3 +1,11 @@
+import type { BookingStatus } from "./types";
+
+/** Formats a persisted booking status for display without exposing internal payment-pending wording. */
+export function formatBookingStatus(status: BookingStatus): string {
+  if (status === "payment_pending") return "pending";
+  return status.replaceAll("_", " ");
+}
+
 export function formatMoney(minorUnits: number, currency: string): string {
   const formatter = new Intl.NumberFormat("en-US", { style: "currency", currency });
   const precision = formatter.resolvedOptions().maximumFractionDigits ?? 2;

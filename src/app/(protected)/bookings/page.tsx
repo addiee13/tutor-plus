@@ -5,7 +5,7 @@ import { protectedContext } from "@/lib/protected-context";
 import { safeMessage } from "@/domains/shared/errors";
 import { hasRole } from "@/domains/auth/policy";
 import { readBookingWorkspace, type BookingWorkspace } from "@/domains/bookings/service";
-import { formatMoney, formatUtc, localDate } from "@/domains/bookings/presentation";
+import { formatBookingStatus, formatMoney, formatUtc, localDate } from "@/domains/bookings/presentation";
 import { formatViewerInstant, viewerTimeZone } from "@/lib/time-presentation";
 import {
   CANCELLABLE_STATUSES,
@@ -66,8 +66,8 @@ export default async function BookingsPage({
         <strong>Payment not implemented — no charge.</strong>
         <br />
         This page does not run checkout, take payment, or confirm a session. A saved request is normally{" "}
-        <code>payment_pending</code> with a temporary hold. Only verified provider events can confirm payment; there is
-        no payment button or simulated confirmation here.
+        <code>pending</code> with a temporary hold. Only verified provider events can confirm payment; there is no
+        payment button or simulated confirmation here.
       </div>
       <div className={styles.grid}>
         <section className={`panel ${styles.card} ${styles.request}`} aria-labelledby="request-heading">
@@ -367,7 +367,7 @@ function BookingCard({ booking, tutor, subject, now, canReschedule, timezone, re
         <dt>Saved status</dt>
         <dd>
           <code className="status-chip" data-status={booking.status} data-testid="booking-status">
-            {booking.status}
+            {formatBookingStatus(booking.status)}
           </code>
         </dd>
         <dt>Your time zone</dt>
@@ -406,7 +406,8 @@ function BookingCard({ booking, tutor, subject, now, canReschedule, timezone, re
       </dl>
       {booking.status === "payment_pending" && (
         <p className="hint">
-          Payment pending is not a confirmed session. This request did not charge you, and this UI has no checkout.
+          A pending reservation is not a confirmed session. This request did not charge you, and this UI has no
+          checkout.
         </p>
       )}
       {WORKSPACE_STATUSES.includes(booking.status) && (

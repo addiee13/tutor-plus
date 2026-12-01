@@ -116,8 +116,8 @@ export default function Home() {
                 <div className="how-step-copy">
                   <h3>Request a time.</h3>
                   <p>
-                    Choose a published tutor, a subject, and a time. Your request is saved as payment pending; no charge
-                    is taken.
+                    Choose a published tutor, a subject, and a time. Your request is saved as pending; no charge is
+                    taken.
                   </p>
                 </div>
               </li>
@@ -178,7 +178,7 @@ export default function Home() {
                 <div className="vignette" aria-hidden="true">
                   <div className="vignette-head">
                     <b>Statistics · Virtual</b>
-                    <span className="status-chip pending">payment pending</span>
+                    <span className="status-chip pending">pending</span>
                   </div>
                   <dl className="vignette-facts">
                     <div>

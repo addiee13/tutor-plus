@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { sessionHourCoverage } from "../../src/domains/bookings/presentation";
+import { formatBookingStatus, sessionHourCoverage } from "../../src/domains/bookings/presentation";
+
+describe("booking status presentation", () => {
+  it("formats payment_pending as pending and underscores as spaces", () => {
+    expect(formatBookingStatus("payment_pending")).toBe("pending");
+    expect(formatBookingStatus("in_progress")).toBe("in progress");
+    expect(formatBookingStatus("confirmed")).toBe("confirmed");
+  });
+});
 
 describe("selected session coverage", () => {
   it("covers 5–7 AM for two hours and excludes the ending hour", () => {

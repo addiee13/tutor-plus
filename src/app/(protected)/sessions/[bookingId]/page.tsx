@@ -8,7 +8,7 @@ import { PrivateMeetingDetails } from "./meeting";
 import { publicConfig } from "@/lib/supabase/config";
 import { protectedContext } from "@/lib/protected-context";
 import { isDomainError, safeMessage } from "@/domains/shared/errors";
-import { formatUtc } from "@/domains/bookings/presentation";
+import { formatBookingStatus, formatUtc } from "@/domains/bookings/presentation";
 import { formatViewerInstant, viewerTimeZone } from "@/lib/time-presentation";
 import { getWorkspace, listSessionRecapResourceOptions } from "@/domains/sessions/service";
 import type { SessionPhase, SessionWorkspace } from "@/domains/sessions/types";
@@ -133,7 +133,7 @@ export default async function SessionWorkspacePage({ params }: { params: Promise
             <dt>Status</dt>
             <dd>
               <span className="status-chip" data-status={booking.status} data-testid="session-status">
-                {booking.status.replace("_", " ")}
+                {formatBookingStatus(booking.status)}
               </span>{" "}
               <span className={styles.meta}>{PHASE_LABELS[phase]}</span>
             </dd>
@@ -153,8 +153,8 @@ export default async function SessionWorkspacePage({ params }: { params: Promise
       )}
       {phase === "unavailable" ? (
         <div className={`notice warning ${styles.unavailable}`} role="status">
-          The planner opens once a booking is confirmed. This booking is <code>{booking.status}</code>, so there is
-          nothing to plan yet.
+          The planner opens once a booking is confirmed. This booking is{" "}
+          <code>{formatBookingStatus(booking.status)}</code>, so there is nothing to plan yet.
         </div>
       ) : (
         <div className={styles.grid}>

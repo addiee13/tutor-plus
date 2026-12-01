@@ -4,7 +4,7 @@ import { publicConfig } from "@/lib/supabase/config";
 import { protectedContext } from "@/lib/protected-context";
 import { getWorkspace } from "@/domains/sessions/service";
 import { listBookingRescheduleHistory } from "@/domains/marketplace/service";
-import { formatMoney, formatUtc } from "@/domains/bookings/presentation";
+import { formatBookingStatus, formatMoney, formatUtc } from "@/domains/bookings/presentation";
 import { loadWorkspace } from "@/components/workspace/load";
 import { WorkspaceHeading, WorkspaceError, Section, Status, formatInstant } from "@/components/workspace/ui";
 export default async function BookingDetails({ params }: { params: Promise<{ bookingId: string }> }) {
@@ -24,7 +24,7 @@ export default async function BookingDetails({ params }: { params: Promise<{ boo
         title="Booking details."
         description={`${workspace.subjectName} · ${workspace.tutorName}.`}
       >
-        <Status>{booking.status.replaceAll("_", " ")}</Status>
+        <Status>{formatBookingStatus(booking.status)}</Status>
       </WorkspaceHeading>
       <div className="workspace-grid">
         <Section title="Current booking">

@@ -165,8 +165,8 @@ export default async function AssessmentsPage({
           <Section title="Create an assessment" eyebrow="Tutor workspace">
             {!relationships.length ? (
               <p className="notice warning">
-                A confirmed or completed tutoring relationship is required. Payment-pending reservations do not
-                establish this relationship.
+                A confirmed or completed tutoring relationship is required. Pending reservations do not establish this
+                relationship.
               </p>
             ) : null}
             <AssessmentEditor relationships={relationships} />

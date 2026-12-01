@@ -134,7 +134,7 @@ test.describe("LIVE UC-04 reservation persistence (explicit disposable fixtures 
       expect(reusedKey.error?.code).toBe("22023");
       await page.reload();
       const card = page.locator(`[data-booking-id="${bookingId}"]`);
-      await expect(card.getByTestId("booking-status")).toHaveText("payment_pending");
+      await expect(card.getByTestId("booking-status")).toHaveText("pending");
       await expect(card.getByTestId("booking-price")).toContainText(`${saved.data!.price_minor}`);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.screenshot({ path: testInfo.outputPath("booking-persisted.png"), fullPage: true });
