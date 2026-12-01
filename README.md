@@ -1,160 +1,171 @@
-# Tutor Plus — Group 11
+# Tutor Plus
 
-Tutor Plus brings tutor discovery, scheduling, session preparation, and ongoing learning support into one web application for **adults aged 18 and older**. Students, tutors, and administrators use dedicated workspaces backed by a shared relational database.
+**Tutoring and structured learning, connected.**
 
-**[Open Tutor Plus](https://tutor-plus.me)** · [Repository](https://github.com/addiee13/tutor-plus) · [Project board](https://github.com/users/addiee13/projects/1)
+Tutor Plus is a full-stack tutoring platform for adult learners, independent tutors, and administrators. It brings tutor discovery, scheduling, session preparation, assignments, and academic progress into one shared learning experience.
 
-Software Engineering, Fall 2026 · Group 11 · Client group: Group 8 · Instructor: Dr. Tushara Sadasivuni.
+[Visit Tutor Plus](https://tutor-plus.me) · [Documentation](#documentation) · [Getting started](#getting-started)
 
-## What users can do
+## Features
 
-| Role | Capabilities | Main screens |
-| --- | --- | --- |
-| Student | Manage a profile; discover tutors; compare explainable matches; request bookings; prepare session goals; complete assessments and assignments; follow study plans and learning progress; use resources and the AI assistant; review completed sessions | `/dashboard`, `/profile`, `/tutors`, `/matching`, `/bookings`, `/learning` |
-| Tutor | Publish a teaching profile, subjects, rates, and availability; manage sessions; prepare agendas and recaps; assign practice and assessments; provide feedback and learning observations | `/tutor-studio`, `/bookings`, `/sessions/[bookingId]`, `/assignments`, `/assessments` |
-| Administrator | Manage accounts, moderation reports, learning catalogs, assessment templates, badges, matching settings, and operational records through authorized tools | `/admin/accounts`, `/admin/safety`, `/admin/templates`, `/admin/assessment-templates`, `/admin/badges`, `/admin/matching`, `/admin/operations` |
+### For students
 
-One account can hold multiple capabilities. Administrator access is provisioned separately from ordinary registration.
+- **Tutor discovery:** browse published profiles and filter by subject, budget, availability, and tutoring format.
+- **Explainable matching:** compare recommendations with visible eligibility and ranking factors.
+- **Booking requests:** choose available session times with time zone support and track reservation status.
+- **Session workspace:** share learning goals and questions, access tutor recaps, and maintain private reflections.
+- **Learning activities:** complete diagnostic assessments and assignments, receive feedback, and follow study plans and milestones.
+- **Progress tracking:** explore dated learning evidence, completed activities, and tutor observations.
+- **AI learning support:** ask questions with learning-resource context and generate summaries of saved progress.
+- **Reviews and resources:** review completed sessions and explore attributed educational materials.
 
-## Final demonstration
+### For tutors
 
-The presentation follows the learner journey, the tutor workspace, and the database behind them. This is the walkthrough order; actual verification evidence is recorded separately below.
+- **Tutor Studio:** manage public profiles, qualifications, subjects, hourly rates, and teaching preferences.
+- **Availability management:** configure weekly schedules and exceptions for student booking requests.
+- **Session coordination:** prepare agendas, record delivery, and publish structured recaps.
+- **Assessment and assignment management:** create practice activities, evaluate submissions, and provide feedback.
+- **Shared learning plans:** guide students through goals, milestones, and recorded learning observations.
 
-| Part | Time | Screens and focus |
-| --- | --- | --- |
-| 1–2. Introduction and navigation | 0:00–2:30 | Homepage, purpose, adult audience, and navigation |
-| 3. Authentication and profiles | 2:30–3:15 | Registration, email verification, prepared sign-in, profile settings, and saved profile/role records |
-| 4. Student discovery and booking | 3:15–5:30 | Dashboard, tutor search, public profile, explainable matching, and a saved booking request |
-| 5. Tutor and session management | 5:30–7:30 | Tutor Studio, availability, session goals/agenda/recap, and assignments shared with the student |
-| 6. Learning support | 7:30–9:15 | Assessments, study plans, milestones, progress, AI assistant, and reviews for completed sessions |
-| 7. Administration and responsive design | 9:15–10:00 | Authorized administration, notifications, and responsive layout |
-| 8. Database and backend integration | 10:00–11:00 | Supabase bookings table → Schema Visualizer → Row-Level Security policies; show participant references and relationships |
-| 9. Technology and technical challenges | 11:00–12:15 | GitHub repository → architecture; explain the stack, role boundaries, scheduling constraints, and sprint-based integration |
-| 10. Conclusion | 12:15–13:00 | Return to the homepage and summarize the connected tutoring and learning experience |
+### For administrators
 
-New bookings are **unpaid reservation requests**. Payment and checkout are unavailable; requesting a booking does not charge the student or confirm a lesson. Prepared confirmed/completed sessions are demonstration fixtures, not evidence of payment processing. Direct chat, peer skill swaps, native video, and guardian workflows are outside the product baseline.
+- **Account management:** oversee user accounts and application capabilities.
+- **Safety and moderation:** review reports and manage moderation workflows.
+- **Learning catalogs:** maintain resources, assessment templates, and badges.
+- **Platform operations:** manage matching settings and inspect operational records through audited tools.
 
-## Technology and architecture
+The interface adapts to desktop and mobile screens. One account can hold both Student and Tutor capabilities, with separate authorization for administrative tools.
 
-Tutor Plus is a **Next.js modular monolith**: one application organized into feature-owned domain services. React and TypeScript provide the interface; Server Actions and Route Handlers connect submitted intent to validation, authorization, and persistence.
+## Technology stack
 
-| Layer | Implementation |
+| Area | Technologies |
 | --- | --- |
 | Application | Next.js App Router, React, TypeScript |
-| Identity | Supabase Auth; application profiles and database-backed capabilities |
-| Persistence | Supabase PostgreSQL; versioned SQL migrations, foreign keys, transactions, constraints, grants, and RLS |
-| Private files | Supabase Storage with authorized uploads and downloads |
-| Hosting | Vercel application deployment and Supabase managed services |
-| AI | Server-only OpenRouter adapter for the learning assistant and learning-progress summaries |
-| Notifications | Transactional notification outbox, authenticated worker, Resend adapter, and scheduled retry processing |
-| Validation | Vitest, Playwright, TypeScript, ESLint, and SQL policy/concurrency checks |
+| Database | PostgreSQL, Supabase, PostGIS |
+| Authentication | Supabase Auth |
+| File storage | Supabase Storage |
+| AI integration | Server-side OpenRouter adapter |
+| Email | Resend |
+| Animation | Motion, GSAP |
+| Hosting | Vercel |
+| Quality tooling | Vitest, Playwright, ESLint, Prettier |
+
+## Architecture
+
+Tutor Plus uses a modular monolith: a single Next.js application organized around business capabilities. Pages and server endpoints call domain services that own validation, authorization, and persistence rules.
 
 ```text
-Student / Tutor / Administrator browser
-                    |
-                    v
-Next.js routes, Server Actions, and Route Handlers
-                    |
-                    v
-Domain services: validation, role, ownership, and state checks
-                    |
-                    v
-Supabase PostgreSQL: transactions, foreign keys, constraints, RLS
+Student · Tutor · Administrator
+              │
+              ▼
+     Next.js application
+ Pages · Server Actions · API routes
+              │
+              ▼
+       Domain services
+ Validation · Authorization · Business rules
+              │
+              ▼
+     Supabase PostgreSQL
+ Transactions · Constraints · Row-Level Security
 
-Separate server adapters: Auth / Storage / AI / email / geocoding
+Provider adapters: Authentication · Storage · AI · Email
 ```
 
-### Data relationships and access control
+### Data and security
 
-- Managed `auth.users` holds identities; `profiles` holds application profile data; `user_roles` holds capabilities. User-editable metadata is not authorization authority.
-- `bookings` references the student profile, tutor profile, and subject. Learning records connect to the relevant participants and tutoring activities through foreign keys.
-- Normal operations use user-scoped database clients. Server authorization and RLS protect private records; public tutor views exclude private contact, meeting, and learning information.
-- Reservation operations revalidate availability transactionally. PostgreSQL exclusion constraints prevent overlapping active tutor reservations, including their blocking intervals.
-- UTC instants and IANA time zones support scheduling; monetary values use integer minor units and currency codes.
-- Tutor matching uses transparent rules and explanations. It is separate from generative AI. AI output is guidance that must be checked against its sources; it does not establish mastery or change learning records automatically.
+- **Managed identity:** Supabase Auth manages identities, while `profiles` and `user_roles` store application data and capabilities.
+- **Layered authorization:** server-side role and ownership checks work alongside PostgreSQL Row-Level Security and least-privilege grants.
+- **Relational integrity:** foreign keys connect bookings, participants, subjects, and learning activities.
+- **Consistent scheduling:** transactional booking validation and exclusion constraints protect against overlapping active reservations.
+- **Private learning records:** participant access controls protect submissions, meeting details, and personal reflections.
+- **Server-side integrations:** provider credentials stay on the server, behind dedicated adapters.
 
-The [architecture document](docs/architecture/ARCHITECTURE.md) preserves the original September design proposal. Its future-tense technology choices are historical; the implementation and release evidence govern current behavior.
+## Getting started
 
-## Implementation and verification status
+### Prerequisites
 
-The published application has a November 9, 2026 Sprint 4 release covering the fourteen non-payment modules. The [hosted release record](docs/evidence/SPRINT4_LIVE_RELEASE.md) documents the deployment, browser observations, uploads, access boundaries, AI checks, desktop fixes, and shared learning catalog. These are dated results, not a claim that every workflow was rerun for this README update.
+- Node.js 22 or newer and npm
+- Supabase CLI
+- A Docker-compatible container runtime for the local Supabase stack
 
-The release record includes 66 core desktop/phone browser observations, private file boundary checks, and later targeted AI and desktop workflow checks. The learning catalog was populated with twelve attributed resources and three original calculus assessment templates. Review the linked evidence for the exact tested states and limits.
-
-**December 1 local follow-up:** the local evidence record reports 257 passing unit tests, typecheck/lint/build checks, full SQL replay/regressions, and the independent-client booking race for detailed booking notifications and immediate dispatch. Two notification migrations were applied to the hosted database, and recovery of one existing reservation produced Student/Administrator provider delivery confirmation and Tutor provider acceptance. The corresponding application changes remain uncommitted and undeployed; a fresh production browser booking through that fast path has not been verified. Those local changes are not included in the published source by this README update.
-
-Remaining limits:
-
-- Payments and checkout are excluded.
-- City/postal geocoding awaits Mapbox configuration; virtual tutor discovery remains separate from that dependency.
-- AI responses depend on provider availability and quotas and require source review.
-- Provider acceptance, provider delivery, and a message being read in an inbox are distinct outcomes. A manually successful job does not establish ongoing scheduled delivery.
-- Demo scripts and sample learning records do not replace acceptance evidence or prove real academic improvement.
-
-## Run locally
-
-Use **Node.js 22 or newer**, npm, and a disposable Supabase project for development and tests. Keep credentials in ignored environment files; never commit provider keys or account passwords.
+### Installation
 
 ```sh
+git clone https://github.com/addiee13/tutor-plus.git
+cd tutor-plus
 npm ci
 cp .env.example .env.local
 ```
 
-Configure the environment using the [Sprint 4 runtime guide](docs/sprint4/RUNTIME_SETUP.md). With the Supabase CLI and its container runtime available, start the complete local stack and apply all migrations:
+### Environment configuration
+
+Start the local Supabase services and apply the database migrations:
 
 ```sh
 supabase start
 supabase migration up --local
+```
+
+Set the Supabase URL, publishable key, and application URL in `.env.local` using the local stack configuration. The example environment file also documents AI, email, job processing, and test settings. Keep privileged keys server-side and environment files outside source control.
+
+See the [runtime guide](docs/sprint4/RUNTIME_SETUP.md) for service configuration, account setup, and integration details.
+
+### Development
+
+```sh
 npm run dev
 ```
 
-Use the complete `supabase/migrations/` chain for the checked-out source. Historical standalone Sprint 2/3 SQL exports do not contain the later learning and platform modules. Storage is required for assignment files, preparation attachments, and private profile photos.
+Open [localhost:3000](http://localhost:3000).
 
-For an optimized non-IDE run:
-
-```sh
-./scripts/build.sh
-npm start -- --hostname 127.0.0.1 --port 3000
-```
-
-### Checks
+### Production build
 
 ```sh
-npm run check
-npm run test:integration
-npm run test:e2e
+npm run build
+npm start
 ```
 
-`npm run check` runs TypeScript, ESLint, Prettier, and unit tests. Integration and browser tests need the configured services and disposable identities. Consult the runtime guide and acceptance register before running database-dependent tests; skipped tests do not establish passing behavior.
+## Development commands
 
-## Project documentation
-
-| Purpose | Source |
+| Command | Purpose |
 | --- | --- |
-| Hosted release, checks, and limitations | [Sprint 4 live release](docs/evidence/SPRINT4_LIVE_RELEASE.md) |
-| Environment and runtime setup | [Sprint 4 runtime guide](docs/sprint4/RUNTIME_SETUP.md) |
-| Requirements and implementation coverage | [Implementation tracker](docs/planning/IMPLEMENTATION_ORCHESTRATION.md), [acceptance register](docs/testing/SPRINT4_ACCEPTANCE.md) |
-| Independent local verification | [Sprint 4 verifier](docs/evidence/SPRINT4_VERIFIER.md) |
-| Original architecture and database design | [Architecture](docs/architecture/ARCHITECTURE.md), [database dictionary](docs/architecture/SPRINT2_DATABASE.md) |
-| Source precedence and scope | [Source review](docs/planning/SOURCE_REVIEW.md), [traceability](docs/planning/TRACEABILITY.md) |
-| Earlier implementation handoff | [Sprint 3 handoff](docs/sprint3/IMPLEMENTATION_HANDOFF.md) |
-| Editable diagrams and review states | [Diagram guide](docs/diagrams/README.md), [diagram review](docs/diagrams/REVIEW.md) |
+| `npm run dev` | Start the development server |
+| `npm run build` | Create an optimized production build |
+| `npm start` | Serve the production build |
+| `npm run check` | Run type checking, linting, formatting checks, and unit tests |
+| `npm test` | Run unit tests |
+| `npm run test:integration` | Run integration tests against configured services |
+| `npm run test:e2e` | Run Playwright browser tests |
+| `npm run format` | Format the repository with Prettier |
 
-Development proceeded through iterative sprints. Earlier plans and reports remain as historical records; their planned features and submission gates must not be read as current implementation results or confirmed grades.
+Integration and browser tests use dedicated test accounts and environment settings described in the runtime guide. Database migrations and regression checks are maintained under `supabase/`.
 
-## Repository layout
+## Project structure
 
 ```text
-src/app/                Pages, Server Actions, and API routes
-src/components/         Shared interface components
-src/domains/            Feature services, policies, and validation
-src/lib/                Supabase and shared infrastructure adapters
-supabase/migrations/    Versioned database schema and policies
-supabase/tests/         Database regression checks
-scripts/                Build, verification, seed, and report tools
+src/
+  app/                  Pages, Server Actions, and API routes
+  components/           Shared interface components
+  domains/              Feature services, policies, and validation
+  lib/                  Shared infrastructure and Supabase adapters
+supabase/
+  migrations/           Versioned schema, functions, and access policies
+  tests/                Database regression checks
 tests/                  Unit, integration, and browser tests
-docs/                   Architecture, planning, reports, and evidence
-sql/                    Historical standalone schema exports
+scripts/                Build, verification, and data-management tools
+docs/                   Architecture, requirements, and technical documentation
 ```
 
-Original course documents, local reports, demo credentials, and generated private artifacts are not intended for public source control.
+## Documentation
+
+- [Runtime and environment setup](docs/sprint4/RUNTIME_SETUP.md)
+- [Release and validation records](docs/evidence/SPRINT4_LIVE_RELEASE.md)
+- [Implementation tracker](docs/planning/IMPLEMENTATION_ORCHESTRATION.md)
+- [Requirements traceability](docs/planning/TRACEABILITY.md)
+- [Database design](docs/architecture/SPRINT2_DATABASE.md)
+- [Diagrams](docs/diagrams/README.md)
+
+## Academic project
+
+Developed by **Group 11** for **Software Engineering, Fall 2026**, with **Group 8** as the client group and **Dr. Tushara Sadasivuni** as the instructor. The project follows an iterative sprint-based development process, connecting requirements, design, implementation, and validation.
