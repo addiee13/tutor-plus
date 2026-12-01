@@ -49,7 +49,6 @@ One **Next.js App Router + React + TypeScript modular monolith**, with **Supabas
 ## Repository layout
 
 ```text
-AGENTS.md                  Agent workflow and guardrails
 README.md                  Project entry point
 docs/                      Original sources and authored documentation
   architecture/            Architecture, schema, and class design

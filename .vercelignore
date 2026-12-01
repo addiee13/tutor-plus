@@ -9,5 +9,5 @@ output/
 scripts/
 sql/
 *.docx
-.serena/
 .ruff_cache/
+.*/

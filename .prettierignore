@@ -10,8 +10,7 @@ lec/
 sql/
 supabase/
 .github/
-.serena/
-.claude/
 *.md
 package-lock.json
 next-env.d.ts
+.*/
