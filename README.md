@@ -4,7 +4,7 @@
 
 Tutor Plus is a full-stack tutoring platform for adult learners, independent tutors, and administrators. It brings tutor discovery, scheduling, session preparation, assignments, and academic progress into one shared learning experience.
 
-[Visit Tutor Plus](https://tutor-plus.me) · [Documentation](#documentation) · [Getting started](#getting-started)
+[Visit Tutor Plus](https://tutor-plus.me) · [Architecture overview](docs/architecture/OVERVIEW.md) · [Getting started](#getting-started)
 
 ## Features
 
@@ -52,25 +52,18 @@ The interface adapts to desktop and mobile screens. One account can hold both St
 
 ## Architecture
 
-Tutor Plus uses a modular monolith: a single Next.js application organized around business capabilities. Pages and server endpoints call domain services that own validation, authorization, and persistence rules.
+Tutor Plus is one Next.js application with separate modules for accounts, profiles, bookings, and learning activities. The server checks submitted information and user permissions before reading or changing database records.
 
-```text
-Student · Tutor · Administrator
-              │
-              ▼
-     Next.js application
- Pages · Server Actions · API routes
-              │
-              ▼
-       Domain services
- Validation · Authorization · Business rules
-              │
-              ▼
-     Supabase PostgreSQL
- Transactions · Constraints · Row-Level Security
-
-Provider adapters: Authentication · Storage · AI · Email
+```mermaid
+flowchart TD
+    A[Student, Tutor, Administrator] --> B[Next.js application]
+    B --> C[Feature services]
+    C --> D[Supabase PostgreSQL]
 ```
+
+React builds the interface, TypeScript supports the application code, and Next.js connects pages with server-side actions. Supabase supplies the database, authentication, and file storage. Vercel hosts the application.
+
+Read the [architecture overview](docs/architecture/OVERVIEW.md) for the request flow, account roles, and booking rules.
 
 ### Data and security
 
@@ -158,6 +151,8 @@ docs/                   Architecture, requirements, and technical documentation
 ```
 
 ## Documentation
+
+- [Architecture overview](docs/architecture/OVERVIEW.md)
 
 - [Runtime and environment setup](docs/sprint4/RUNTIME_SETUP.md)
 - [Release and validation records](docs/evidence/SPRINT4_LIVE_RELEASE.md)
