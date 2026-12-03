@@ -124,3 +124,11 @@ RLS matrix: anonymous reads active subjects and explicitly published public tuto
 2. Bootstrap identities through supported Auth APIs or local tools; do not insert passwords into application SQL. Supply deterministic subjects/tutors/availability/booking fixtures with documented seed rules.
 3. Replay on a new local or disposable test environment, rerun seed safely, verify counts/FKs and allowed/denied operations, then capture schema/relationship evidence.
 4. Document actual commands and environment versions in Section 7. A schema dictionary alone does not satisfy the assignment's SQL/database implementation requirement.
+
+## December 3, 2026 implemented extension — onboarding diagnostics
+
+Migration `supabase/migrations/202612030001_onboarding_diagnostics.sql` adds self-serve, pre-booking subject diagnostics so new students can establish a baseline before booking a tutor:
+
+| Table | Attributes and types | Keys / relationships / RLS |
+| --- | --- | --- |
+| `public.onboarding_diagnostic_results` | `id uuid`; `student_id uuid`; `subject_slug text`; `subject_name text`; `score_percent int`; `correct_count int`; `total_count int`; `level_label text enum[Foundations,Developing,Proficient,Advanced]`; `topic_breakdown jsonb`; `completed_at timestamptz` | PK `id`; FK `student_id → profiles.id` (`on delete cascade`); UQ `(student_id, subject_slug)`; `score_percent` 0–100; `0 <= correct_count <= total_count`. RLS: owning student (`auth.uid() = student_id`) can `SELECT`/`INSERT`/`UPDATE`; tutors with a row in `public.bookings` for that `student_id` can `SELECT`. |

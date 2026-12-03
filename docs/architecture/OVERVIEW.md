@@ -44,7 +44,7 @@ These are **rules the database enforces when records change**.
 
 The application also checks availability and booking state. The database provides the final check, including when two users request a conflicting time at once.
 
-Session times are stored as time-zone-aware timestamps and displayed in the viewer's time zone. Booking requests and payment completion are separate: **payment processing is outside the demonstrated implementation**.
+Session times are stored as time-zone-aware timestamps and displayed in the viewer's time zone. Booking requests and payment completion are separate: live Stripe checkout is outside the demonstrated implementation, while a gated demo-only confirmation path (`ENABLE_DEMO_BOOKING_CONFIRM=true`) lets participants confirm a `payment_pending` reservation through the server-side `prepare_booking_payment` and `apply_verified_payment_event` provider boundary.
 
 ## Database relationships
 
@@ -58,7 +58,7 @@ In `bookings`, the main fields to follow are:
 | `starts_at` | Stores the scheduled start time |
 | `status` | Records the booking's current stage |
 
-Assignments, assessments, reviews, and session records have their own relationships to users and relevant learning activities. They are separate records rather than additional fields in one large bookings table.
+Assignments, assessments, reviews, and session records have their own relationships to users and relevant learning activities. They are separate records rather than additional fields in one large bookings table. In addition, `public.onboarding_diagnostic_results` (`supabase/migrations/202612030001_onboarding_diagnostics.sql`, backed by `src/domains/learning/diagnostic-bank.ts` and `src/domains/learning/onboarding-diagnostics.ts`) stores optional per-subject student diagnostics taken at `/assessments/diagnostic` and surfaces them as tutor diagnostic context on `/bookings/[bookingId]`, `/sessions/[bookingId]`, `/tutor-studio`, and `/assessments`.
 
 ## Technical reference
 

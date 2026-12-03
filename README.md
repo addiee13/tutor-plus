@@ -4,7 +4,7 @@
 
 Tutor Plus is a full-stack tutoring platform for adult learners, independent tutors, and administrators. It brings tutor discovery, scheduling, session preparation, assignments, and academic progress into one shared learning experience.
 
-[Visit Tutor Plus](https://tutor-plus.me) · [Architecture overview](docs/architecture/OVERVIEW.md) · [Getting started](#getting-started)
+[Visit Tutor Plus](https://tutor-plus.me) · [Documentation index](docs/README.md) · [Architecture overview](docs/architecture/OVERVIEW.md) · [Getting started](#getting-started)
 
 ## Features
 
@@ -12,7 +12,8 @@ Tutor Plus is a full-stack tutoring platform for adult learners, independent tut
 
 - **Tutor discovery:** browse published profiles and filter by subject, budget, availability, and tutoring format.
 - **Explainable matching:** compare recommendations with visible eligibility and ranking factors.
-- **Booking requests:** choose available session times with time zone support and track reservation status.
+- **Booking requests:** choose available session times with time zone support, track reservation status, and (when `ENABLE_DEMO_BOOKING_CONFIRM=true`) complete a gated dummy payment confirmation flow on `/bookings` and `/bookings/[bookingId]`.
+- **Onboarding diagnostic assessments:** optionally take a self-serve, 5-question per-subject diagnostic check (`/assessments/diagnostic`) before or after booking to receive an immediate score and topic breakdown.
 - **Session workspace:** share learning goals and questions, access tutor recaps, and maintain private reflections.
 - **Learning activities:** complete diagnostic assessments and assignments, receive feedback, and follow study plans and milestones.
 - **Progress tracking:** explore dated learning evidence, completed activities, and tutor observations.
@@ -25,6 +26,7 @@ Tutor Plus is a full-stack tutoring platform for adult learners, independent tut
 - **Availability management:** configure weekly schedules and exceptions for student booking requests.
 - **Session coordination:** prepare agendas, record delivery, and publish structured recaps.
 - **Assessment and assignment management:** create practice activities, evaluate submissions, and provide feedback.
+- **Student diagnostic context:** review booked students’ onboarding diagnostic scores and topic breakdowns directly on `/tutor-studio`, `/bookings/[bookingId]`, `/sessions/[bookingId]`, and `/assessments`.
 - **Shared learning plans:** guide students through goals, milestones, and recorded learning observations.
 
 ### For administrators
@@ -93,16 +95,35 @@ cp .env.example .env.local
 
 ### Environment configuration
 
-Start the local Supabase services and apply the database migrations:
+**Option A — Local Supabase stack (Docker required):**
 
 ```sh
 supabase start
 supabase migration up --local
 ```
 
-Set the Supabase URL, publishable key, and application URL in `.env.local` using the local stack configuration. The example environment file also documents AI, email, job processing, and test settings. Keep privileged keys server-side and environment files outside source control.
+**Option B — Hosted Supabase project (no local Docker required):**
 
-See the [runtime guide](docs/sprint4/RUNTIME_SETUP.md) for service configuration, account setup, and integration details.
+Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `NEXT_PUBLIC_SITE_URL` in `.env.local` to point at your linked Supabase project (with migrations applied via `supabase db push`).
+
+#### External API keys & optional configuration
+
+All external integrations stay server-side behind adapters and degrade gracefully when optional keys are omitted:
+
+| Variable(s) | Purpose | When omitted |
+| --- | --- | --- |
+| `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL`, `ASSISTANT_*` | AI learning assistant (`/assistant`) & progress summaries (`/progress`) | AI panels show as unconfigured; rest of app works normally |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `RESEND_WEBHOOK_SECRET` | Transactional emails & Resend delivery webhook (`/api/webhooks/resend`) | Email dispatch/webhook returns not-configured without crashing bookings |
+| `MAPBOX_ACCESS_TOKEN` | Server-side city/postal geocoding for tutor service areas | Geocoding returns `not_configured`; virtual search & non-radius filters still work |
+| `PLATFORM_JOB_SECRET` | Bearer secret for `/api/jobs/booking-reminders` & `/api/jobs/notification-outbox` | Job endpoints reject unauthorized calls (`403`) |
+| `ENABLE_DEMO_BOOKING_CONFIRM` | Set `true` to enable the gated dummy payment & booking confirmation UI (`/bookings`, `/bookings/[bookingId]`) | Disabled (`false`); bookings remain `payment_pending` without a payment provider |
+
+#### Seeding & initial admin bootstrap
+
+- **Bootstrap initial admin:** set `BOOTSTRAP_ADMIN_USER_ID` in `.env.local` and run `npm run bootstrap:admin`.
+- **Seed starter learning catalog:** `node --env-file=.env.local scripts/seed-learning-catalog.mjs --admin-user-id <ADMIN_UUID> --apply` (preview without `--apply`).
+
+Keep privileged keys server-side and environment files outside source control. See the [runtime guide](docs/sprint4/RUNTIME_SETUP.md) for full service configuration, account setup, and integration details.
 
 ### Development
 
@@ -152,6 +173,7 @@ docs/                   Architecture, requirements, and technical documentation
 
 ## Documentation
 
+- [Documentation & Grader Index](docs/README.md)
 - [Architecture overview](docs/architecture/OVERVIEW.md)
 
 - [Runtime and environment setup](docs/sprint4/RUNTIME_SETUP.md)
