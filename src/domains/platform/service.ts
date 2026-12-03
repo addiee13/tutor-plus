@@ -1145,10 +1145,15 @@ export async function enqueueBookingRemindersJob(token: string | undefined): Pro
 }
 
 /** Processes a bounded outbox batch. Provider acceptance is recorded as acceptance, never as observed delivery. */
-export async function processNotificationOutboxJob(token: string | undefined): Promise<OutboxWorkerResult> {
+export async function processNotificationOutboxJob(
+  token: string | undefined,
+  bookingId?: string,
+): Promise<OutboxWorkerResult> {
   if (!authorizedJobToken(token)) throw new DomainError("forbidden");
   const service = createServiceRoleClient();
-  const { data, error } = await service.rpc("claim_notification_outbox", { batch_size: 50 });
+  const { data, error } = bookingId
+    ? await service.rpc("claim_booking_notification_outbox", { p_booking: bookingId })
+    : await service.rpc("claim_notification_outbox", { batch_size: 50 });
   if (error || !Array.isArray(data)) unavailable(error ?? undefined);
   const result: OutboxWorkerResult = { claimed: data.length, accepted: 0, notConfigured: 0, retrying: 0, exhausted: 0 };
   const resendKey = process.env.RESEND_API_KEY?.trim();
@@ -1162,7 +1167,7 @@ export async function processNotificationOutboxJob(token: string | undefined): P
       } else {
         const origin = process.env.NEXT_PUBLIC_SITE_URL;
         const actionUrl = origin && raw.target_path ? new URL(raw.target_path, origin).toString() : null;
-        const html = `<h1>${escapeHtml(raw.title)}</h1><p>${escapeHtml(raw.body)}</p>${actionUrl ? `<p><a href="${escapeHtml(actionUrl)}">Open TutorPlus</a></p>` : ""}`;
+        const html = `<h1>${escapeHtml(raw.title)}</h1><p>${escapeHtml(raw.body).replaceAll("\n", "<br>")}</p>${actionUrl ? `<p><a href="${escapeHtml(actionUrl)}">Open TutorPlus</a></p>` : ""}`;
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10000);
         try {

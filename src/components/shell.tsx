@@ -187,16 +187,22 @@ function navItems(actor: Actor): NavItem[] {
   return items;
 }
 
+export function AppHeader({ actor }: { actor: Actor }) {
+  return (
+    <header className="app-header">
+      <div className="container app-header-inner">
+        <Brand />
+        <AppNav items={navItems(actor)} />
+        <LogoutForm />
+      </div>
+    </header>
+  );
+}
+
 export function AppShell({ actor, children }: { actor: Actor; children: ReactNode }) {
   return (
     <>
-      <header className="app-header">
-        <div className="container app-header-inner">
-          <Brand />
-          <AppNav items={navItems(actor)} />
-          <LogoutForm />
-        </div>
-      </header>
+      <AppHeader actor={actor} />
       <main id="main" className="workspace container">
         {children}
       </main>

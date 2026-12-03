@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getActor } from "../auth/service";
 import { hasRole, type Actor } from "../auth/policy";
 import { DomainError, InputError } from "../shared/errors";
@@ -35,6 +35,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SCHEDULE_WINDOW_DAYS = 8;
 /** Bookable starts are listed from now to two weeks ahead; starts already in the past are never choices. */
 const SLOT_WINDOW_DAYS = 14;
+
+function createServiceRoleClient(): SupabaseClient {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) throw new DomainError("configuration");
+  return createClient(base, key, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+}
 
 type OwnedTutor = { id: string; public_display_name: string };
 type PublicTutorSubjectRow = { subject_id: string; name: string; hourly_rate_minor: number; currency: string };
@@ -429,4 +438,71 @@ export async function cancelBooking(client: SupabaseClient, form: FormData): Pro
   const saved = await readBooking(client, parsed.booking);
   if (saved.status !== "cancelled") throw new DomainError("unavailable");
   return saved;
+}
+
+/**
+ * Gated demo-only confirmation for `payment_pending` bookings without Stripe.
+ * Only active when `ENABLE_DEMO_BOOKING_CONFIRM === "true"`.
+ */
+export async function confirmDemoBooking(
+  client: SupabaseClient,
+  bookingId: string,
+  serviceClient?: SupabaseClient,
+): Promise<Booking> {
+  if (process.env.ENABLE_DEMO_BOOKING_CONFIRM !== "true") {
+    throw new DomainError("forbidden");
+  }
+  const actor = await getActor(client);
+  requireBookingActor(actor);
+  const target = parseBookingId(bookingId);
+
+  const admin = serviceClient ?? createServiceRoleClient();
+  const [booking, own] = await Promise.all([readBooking(admin, target), ownedTutors(client, actor)]);
+  requireBookingParticipant(
+    actor,
+    booking,
+    own.map((tutor) => tutor.id),
+  );
+  if (booking.status !== "payment_pending") {
+    throw new InputError({ booking: "Only pending reservations can be confirmed." });
+  }
+
+  const { data: payment, error: prepareError } = await admin.rpc("prepare_booking_payment", {
+    booking: target,
+    request_key: `demo-confirm-pay-${target}`,
+  });
+  if (prepareError) databaseFailure(prepareError);
+  if (typeof payment !== "string") throw new DomainError("unavailable");
+
+  const { error: eventError } = await admin.rpc("apply_verified_payment_event", {
+    payment,
+    event_id: `demo-confirm-evt-${target}`,
+    requested_state: "paid",
+    occurred_at: new Date().toISOString(),
+    provider_payment_id: `demo-confirm-${target}`,
+  });
+  if (eventError) databaseFailure(eventError);
+
+  if (booking.mode === "virtual") {
+    const { data: details, error: detailsReadError } = await admin
+      .from("booking_private_details")
+      .select("booking_id,meeting_url")
+      .eq("booking_id", target)
+      .maybeSingle<{ booking_id: string; meeting_url: string | null }>();
+    if (detailsReadError) throw new DomainError("unavailable");
+    if (!details?.meeting_url) {
+      const { error: upsertError } = await admin.from("booking_private_details").upsert(
+        {
+          booking_id: target,
+          meeting_url: `https://meet.tutorplus.local/demo-${target.slice(0, 8)}`,
+        },
+        { onConflict: "booking_id" },
+      );
+      if (upsertError) throw new DomainError("unavailable");
+    }
+  }
+
+  const updated = await readBooking(admin, target);
+  if (updated.status !== "confirmed") throw new DomainError("unavailable");
+  return updated;
 }

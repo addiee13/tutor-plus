@@ -11,6 +11,7 @@ import { isDomainError, safeMessage } from "@/domains/shared/errors";
 import { formatBookingStatus, formatUtc } from "@/domains/bookings/presentation";
 import { formatViewerInstant, viewerTimeZone } from "@/lib/time-presentation";
 import { getWorkspace, listSessionRecapResourceOptions } from "@/domains/sessions/service";
+import { listMyOnboardingDiagnostics, listStudentDiagnosticsForTutor } from "@/domains/learning/onboarding-diagnostics";
 import type { SessionPhase, SessionWorkspace } from "@/domains/sessions/types";
 import { AgendaForm, CompleteSessionForm, GoalsForm, RecapForm, ReflectionForm } from "./forms";
 import styles from "../sessions.module.css";
@@ -56,7 +57,7 @@ function PhaseStepper({ phase }: { phase: SessionPhase }) {
 export default async function SessionWorkspacePage({ params }: { params: Promise<{ bookingId: string }> }) {
   if (!publicConfig()) return null;
   const { bookingId } = await params;
-  const { client } = await protectedContext();
+  const { actor, client } = await protectedContext();
   let workspace: SessionWorkspace;
   try {
     workspace = await getWorkspace(client, bookingId);
@@ -87,6 +88,19 @@ export default async function SessionWorkspacePage({ params }: { params: Promise
   const recapOptions = can.publishRecap
     ? await loadWorkspace(() => listSessionRecapResourceOptions(client, bookingRef))
     : null;
+  const diagnostics = await (
+    role === "tutor"
+      ? listStudentDiagnosticsForTutor(client, actor.id, [booking.student_id])
+      : listMyOnboardingDiagnostics(client, actor.id)
+  ).catch(() => []);
+  const matchingDiagnostic = diagnostics.find(
+    (entry) =>
+      entry.subjectName.toLowerCase() === workspace.subjectName.toLowerCase() ||
+      entry.subjectSlug === workspace.subjectName.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+  );
+  const displayedDiagnostics = matchingDiagnostic
+    ? [matchingDiagnostic, ...diagnostics.filter((entry) => entry.id !== matchingDiagnostic.id)]
+    : diagnostics;
   return (
     <>
       <section className="page-heading">
@@ -151,6 +165,57 @@ export default async function SessionWorkspacePage({ params }: { params: Promise
           <PrivateMeetingDetails client={client} bookingId={bookingRef} isTutor={role === "tutor"} />
         </div>
       )}
+      <section
+        className="panel workspace-section"
+        style={{ marginBlock: "1.5rem" }}
+        aria-labelledby="diagnostic-context-heading"
+      >
+        <h2 id="diagnostic-context-heading">Student Diagnostic Context</h2>
+        {displayedDiagnostics.length ? (
+          <ul className="workspace-records">
+            {displayedDiagnostics.map((diag) => (
+              <li className="workspace-record" key={diag.id}>
+                <div className="workspace-record-head">
+                  <h3>
+                    {diag.subjectName} · {diag.levelLabel} ({diag.scorePercent}%)
+                  </h3>
+                  <span className="status-chip">{diag.levelLabel}</span>
+                </div>
+                <p className={styles.meta}>
+                  {diag.correctCount}/{diag.totalCount} correct · Taken{" "}
+                  {formatViewerInstant(diag.completedAt, workspace.viewerTimezone)}
+                </p>
+                {diag.topicBreakdown.length > 0 && (
+                  <p className="hint">
+                    Topics:{" "}
+                    {diag.topicBreakdown.map((topic) => `${topic.topic} (${topic.correct}/${topic.total})`).join(" · ")}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint">
+            {role === "tutor"
+              ? "This student has not taken the optional onboarding diagnostic yet."
+              : "You have not taken the optional onboarding diagnostic yet."}
+          </p>
+        )}
+        <div className="workspace-actions" style={{ marginTop: "0.75rem" }}>
+          {role === "tutor" && ["confirmed", "in_progress", "completed"].includes(booking.status) && (
+            <Link className="button secondary compact" href="/assessments">
+              Assign a diagnostic assessment →
+            </Link>
+          )}
+          {role === "student" && (
+            <Link className="button secondary compact" href="/assessments/diagnostic">
+              {displayedDiagnostics.length
+                ? "Review or retake onboarding diagnostic →"
+                : "Take optional 2-minute diagnostic →"}
+            </Link>
+          )}
+        </div>
+      </section>
       {phase === "unavailable" ? (
         <div className={`notice warning ${styles.unavailable}`} role="status">
           The planner opens once a booking is confirmed. This booking is{" "}

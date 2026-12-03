@@ -29,10 +29,11 @@ export default async function AssessmentsPage({
   const loaded = await loadWorkspace(async () => {
     const [items, relationships] = await Promise.all([listAssessments(client), listLearningRelationships(client)]);
     const tutor = hasRole(actor, "tutor");
-    return { items, relationships: relationships.filter((row) => row.studentId !== actor.id), tutor };
+    const student = hasRole(actor, "student");
+    return { items, relationships: relationships.filter((row) => row.studentId !== actor.id), tutor, student };
   });
   if (!loaded.ok) return <WorkspaceError title="Assessments" error={loaded.error} />;
-  const { items, relationships, tutor } = loaded.value;
+  const { items, relationships, tutor, student } = loaded.value;
   const query = await searchParams;
   const templateBooking = typeof query.templateBooking === "string" ? query.templateBooking : "";
   const catalog =
@@ -51,6 +52,27 @@ export default async function AssessmentsPage({
         description="Understand current knowledge, spot questions and choose the next learning step. Scores are evidence, not automatic mastery."
       />
       <WorkspaceTabs items={learningTabs} current="/assessments" />
+      {student && (
+        <Section title="Optional 2-minute onboarding diagnostic" eyebrow="Share your level">
+          <p>
+            Optional 2-minute onboarding diagnostic — give tutors context on your level, strengths, and focus areas
+            before your next session.
+          </p>
+          <div className="workspace-actions">
+            <Link className="button primary compact" href="/assessments/diagnostic">
+              Take or review onboarding diagnostic →
+            </Link>
+          </div>
+        </Section>
+      )}
+      {tutor && (
+        <Section title="Diagnostic assessments for booked students" eyebrow="Tutor diagnostic tools">
+          <p>
+            Use an approved template below or the <strong>Create an assessment</strong> form with purpose{" "}
+            <strong>Diagnostic</strong> to measure a booked student&apos;s baseline before or after a session.
+          </p>
+        </Section>
+      )}
       {tutor && (
         <Section title="Start from an approved template">
           <p>

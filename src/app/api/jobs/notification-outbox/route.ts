@@ -5,7 +5,10 @@ async function run(request: Request) {
   try {
     const authorization = request.headers.get("authorization");
     const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : undefined;
-    return NextResponse.json(await processNotificationOutboxJob(token), { headers: { "Cache-Control": "no-store" } });
+    const bookingId = new URL(request.url).searchParams.get("bookingId") ?? undefined;
+    return NextResponse.json(await processNotificationOutboxJob(token, bookingId), {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     return NextResponse.json(
       { error: safeMessage(error) },

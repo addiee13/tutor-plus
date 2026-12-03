@@ -6,7 +6,8 @@ import Link from "next/link";
 import { DateTimeField } from "@/components/date-time-field";
 import { parseDiscoveryQuery, type DiscoveryQuery } from "./filters";
 import { explainTutorMatches } from "@/domains/marketplace/matching";
-import { PublicHeader, Footer, SetupNotice } from "@/components/shell";
+import { Footer, SetupNotice } from "@/components/shell";
+import { DiscoveryHeader } from "@/components/discovery-header";
 import { publicConfig } from "@/lib/supabase/config";
 import { createUserClient } from "@/lib/supabase/server";
 import { listSubjects, searchTutors } from "@/domains/marketplace/service";
@@ -72,7 +73,7 @@ export default async function TutorsPage({ searchParams }: { searchParams: Promi
   };
   return (
     <>
-      <PublicHeader />
+      <DiscoveryHeader />
       <main id="main" className="container discovery-main">
         <section className="page-heading discovery-intro">
           <span className="eyebrow">Guidance that fits your goals</span>

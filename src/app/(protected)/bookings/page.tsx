@@ -16,7 +16,12 @@ import {
   type PublicTutor,
   type TutorSubject,
 } from "@/domains/bookings/types";
-import { BookingCancellationForm, BookingRequestForm, BookingRescheduleControls } from "./forms";
+import {
+  BookingCancellationForm,
+  BookingRequestForm,
+  BookingRescheduleControls,
+  DemoBookingConfirmForm,
+} from "./forms";
 import styles from "./bookings.module.css";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +57,7 @@ export default async function BookingsPage({
   }
 
   const { actor, tutors, subjects, bookings, ownTutors, links, rules, exceptions } = workspace;
+  const demoBookingConfirmEnabled = process.env.ENABLE_DEMO_BOOKING_CONFIRM === "true";
   const now = workspace.observedAt;
   const horizon = now + SUMMARY_WINDOW_MS;
 
@@ -139,6 +145,7 @@ export default async function BookingsPage({
             }
             timezone={workspace.timezone}
             requestKey={randomUUID()}
+            demoBookingConfirmEnabled={demoBookingConfirmEnabled}
           />
         ))}
       </section>
@@ -330,9 +337,19 @@ type BookingCardProps = {
   canReschedule: boolean;
   timezone: string;
   requestKey: string;
+  demoBookingConfirmEnabled: boolean;
 };
 
-function BookingCard({ booking, tutor, subject, now, canReschedule, timezone, requestKey }: BookingCardProps) {
+function BookingCard({
+  booking,
+  tutor,
+  subject,
+  now,
+  canReschedule,
+  timezone,
+  requestKey,
+  demoBookingConfirmEnabled,
+}: BookingCardProps) {
   const canCancel = CANCELLABLE_STATUSES.includes(booking.status);
   const expiredHold =
     booking.status === "payment_pending" &&
@@ -381,6 +398,14 @@ function BookingCard({ booking, tutor, subject, now, canReschedule, timezone, re
         </dd>
         <dt>Saved platform fee</dt>
         <dd>{formatMoney(booking.platform_fee_minor, booking.currency)}</dd>
+        {WORKSPACE_STATUSES.includes(booking.status) && (
+          <>
+            <dt>Payment</dt>
+            <dd data-testid="booking-payment-status">
+              Paid · Demo ({formatMoney(booking.price_minor + booking.platform_fee_minor, booking.currency)})
+            </dd>
+          </>
+        )}
         {HOLD_STATUSES.includes(booking.status) && (
           <>
             <dt>Hold expires (UTC)</dt>
@@ -398,6 +423,14 @@ function BookingCard({ booking, tutor, subject, now, canReschedule, timezone, re
         )}
       </dl>
       {booking.status === "payment_pending" && <p className="hint">A pending reservation is awaiting confirmation.</p>}
+      {demoBookingConfirmEnabled && booking.status === "payment_pending" && (
+        <DemoBookingConfirmForm
+          bookingId={booking.id}
+          priceMinor={booking.price_minor}
+          platformFeeMinor={booking.platform_fee_minor}
+          currency={booking.currency}
+        />
+      )}
       {WORKSPACE_STATUSES.includes(booking.status) && (
         <p className={styles.actions}>
           <Link className="button primary compact" href={`/sessions/${booking.id}`}>

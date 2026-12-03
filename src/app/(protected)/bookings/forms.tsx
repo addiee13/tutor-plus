@@ -6,7 +6,12 @@ import type { BookingActionState, PublicSubject, PublicTutor, TutorSubject } fro
 import { formatMoney } from "@/domains/bookings/presentation";
 import { FormResult } from "@/components/form-controls";
 import styles from "./bookings.module.css";
-import { cancelBookingAction, requestBookingAction, rescheduleBookingAction } from "./actions";
+import {
+  cancelBookingAction,
+  confirmDemoBookingAction,
+  requestBookingAction,
+  rescheduleBookingAction,
+} from "./actions";
 import { SlotPicker } from "./slot-picker";
 
 const initial: BookingActionState = { message: "" };
@@ -318,6 +323,56 @@ export function BookingRescheduleForm({
               : "Move pending reservation"}
         </button>
       </fieldset>
+      <FormResult state={state} />
+    </form>
+  );
+}
+
+export function DemoBookingConfirmForm({
+  bookingId,
+  priceMinor,
+  platformFeeMinor,
+  currency,
+}: {
+  bookingId: string;
+  priceMinor: number;
+  platformFeeMinor: number;
+  currency: string;
+}) {
+  const [state, action, pending] = useActionState(confirmDemoBookingAction, initial);
+  const methodId = useId();
+  const totalMinor = priceMinor + platformFeeMinor;
+  return (
+    <form className={styles.demoCheckout} action={action} aria-label="Demo payment checkout">
+      <input type="hidden" name="booking" value={bookingId} />
+      <div className={styles.demoCheckoutHead}>
+        <span className="tag">Demo checkout</span>
+        <strong>Complete payment</strong>
+      </div>
+      <dl className={styles.demoCheckoutRows}>
+        <div>
+          <dt>Session price</dt>
+          <dd>{formatMoney(priceMinor, currency)}</dd>
+        </div>
+        <div>
+          <dt>Platform fee</dt>
+          <dd>{formatMoney(platformFeeMinor, currency)}</dd>
+        </div>
+        <div className={styles.demoCheckoutTotal}>
+          <dt>Total</dt>
+          <dd>{formatMoney(totalMinor, currency)}</dd>
+        </div>
+      </dl>
+      <div className="field">
+        <label htmlFor={methodId}>Demo payment method</label>
+        <select id={methodId} name="paymentMethod" defaultValue="card" disabled={pending || state.success}>
+          <option value="card">Demo Card (•••• 4242)</option>
+          <option value="wallet">Demo Wallet</option>
+        </select>
+      </div>
+      <button type="submit" className="button primary compact" disabled={pending || state.success}>
+        {pending ? "Processing demo payment…" : "Pay & confirm (Demo)"}
+      </button>
       <FormResult state={state} />
     </form>
   );

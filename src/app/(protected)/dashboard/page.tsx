@@ -5,6 +5,7 @@ import { readOwnProfile } from "@/domains/profiles/service";
 import { hasRole } from "@/domains/auth/policy";
 import { describeRating } from "@/domains/reviews/policy";
 import { getTutorRatingSummary } from "@/domains/reviews/service";
+import { listMyOnboardingDiagnostics } from "@/domains/learning/onboarding-diagnostics";
 import { DashboardSummaries } from "./summaries";
 
 type Action = { key: string; kicker: string; title: string; body: string; href: string; cta: string; tone?: "clay" };
@@ -117,9 +118,10 @@ export default async function Dashboard() {
   const isStudent = hasRole(actor, "student");
   const isTutor = hasRole(actor, "tutor");
   const isAdmin = hasRole(actor, "administrator");
-  const [profile, reputation] = await Promise.all([
+  const [profile, reputation, diagnostics] = await Promise.all([
     readOwnProfile(client),
     isTutor ? getTutorRatingSummary(client).catch(() => null) : Promise.resolve(null),
+    isStudent ? listMyOnboardingDiagnostics(client, actor.id).catch(() => []) : Promise.resolve([]),
   ]);
   const actions = nextActions(isStudent, isTutor, isAdmin);
   return (
@@ -130,6 +132,31 @@ export default async function Dashboard() {
         <p>Here’s where to pick up. Everything below links to something you can do today.</p>
       </section>
       <DashboardSummaries client={client} actor={actor} />
+      {isStudent && (
+        <section className="panel workspace-section" aria-labelledby="diagnostic-onboarding-heading">
+          <span className="eyebrow">Optional · ~2 minutes</span>
+          <h2 id="diagnostic-onboarding-heading">Optional: Share your subject level with tutors</h2>
+          <p>
+            Take a quick 5-question diagnostic in Math, Science, Reading/Writing, or Computer Science so tutors you book
+            can tailor your first session right away.
+          </p>
+          {diagnostics.length > 0 && (
+            <div className="workspace-badges" aria-label="Completed subject diagnostics">
+              {diagnostics.map((item) => (
+                <span key={item.id} className="tag">
+                  {item.subjectName} · {item.levelLabel} ({item.scorePercent}%)
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="workspace-actions">
+            <Link className="button secondary compact" href="/assessments/diagnostic">
+              {diagnostics.length > 0 ? "Add or retake a subject diagnostic" : "Take a 2-minute diagnostic"}{" "}
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </section>
+      )}
       <div className="hub">
         <section className="hub-main" aria-labelledby="next-heading">
           <h2 id="next-heading" className="hub-section-title">

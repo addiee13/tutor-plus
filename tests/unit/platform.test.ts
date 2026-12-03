@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getActor } from "../../src/domains/auth/service";
@@ -9,6 +9,7 @@ import {
   createAssessmentFromTemplate,
   markNotificationRead,
   observeResendDeliveryWebhook,
+  processNotificationOutboxJob,
   readAdminWorkspace,
   readNotificationWorkspace,
   reportAssistantResponse,
@@ -130,6 +131,84 @@ describe("recipient notifications", () => {
       requested_category: "booking",
       requested_email_enabled: false,
     });
+  });
+});
+
+describe("booking email dispatch", () => {
+  beforeEach(() => {
+    vi.stubEnv("PLATFORM_JOB_SECRET", "booking-email-test-secret");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "isolated-test-key");
+    vi.stubEnv("RESEND_API_KEY", "isolated-test-mail-key");
+    vi.stubEnv("RESEND_FROM_EMAIL", "TutorPlus <mail@example.invalid>");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://example.invalid");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [200, "accepted", null, "done", "accepted"],
+    [429, "retry", "provider_rate_limited", "pending", "retrying"],
+    [503, "retry", "provider_unavailable", "pending", "retrying"],
+    [400, "failed", "provider_rejected", "failed", "failed"],
+  ])(
+    "records provider HTTP %s truthfully with isolated recipient and stable retry identity",
+    async (status, outcome, errorCode, state, emailState) => {
+      const notices = ["student", "tutor", "administrator"].map((role) => ({
+        id: `notice-${role}`,
+        recipient_email: `${role}@example.invalid`,
+        title: "New tutoring reservation",
+        body: "Student: <script>alert(1)</script>\nStatus: payment pending\nNo charge was made.",
+        target_path: role === "administrator" ? "/admin/operations" : "/bookings/booking-test",
+        email_enabled: true,
+      }));
+      serviceRoleRpc.mockImplementation(async (name: string) => ({
+        data: name === "claim_notification_outbox" ? notices : [{ state, email_state: emailState }],
+        error: null,
+      }));
+      const send = vi.fn(
+        async () => new Response(JSON.stringify({ id: "test-provider-id" }), { status: Number(status) }),
+      );
+      vi.stubGlobal("fetch", send);
+      const result = await processNotificationOutboxJob("booking-email-test-secret");
+      expect(result).toMatchObject({
+        claimed: 3,
+        accepted: status === 200 ? 3 : 0,
+        retrying: outcome === "retry" ? 3 : 0,
+      });
+      expect(send).toHaveBeenCalledTimes(3);
+      for (const [index, notice] of notices.entries()) {
+        const request = send.mock.calls[index] as unknown as [string, RequestInit];
+        const message = JSON.parse(String(request[1].body));
+        expect(message.to).toEqual([notice.recipient_email]);
+        expect(message.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;<br>Status: payment pending");
+        expect(message.html).not.toContain("<script>");
+        expect(message.text).toContain("\nStatus: payment pending\nNo charge was made.");
+        expect(request[1].headers).toMatchObject({ "Idempotency-Key": notice.id });
+        expect(serviceRoleRpc).toHaveBeenCalledWith("complete_notification_outbox_v2", {
+          p_notice: notice.id,
+          p_outcome: outcome,
+          p_error_code: errorCode,
+          p_provider_id: status === 200 ? "test-provider-id" : null,
+        });
+      }
+    },
+  );
+
+  it("rejects unauthenticated dispatch before claiming or sending notices", async () => {
+    await expect(processNotificationOutboxJob("wrong-secret")).rejects.toMatchObject({ code: "forbidden" });
+    expect(serviceRoleRpc).not.toHaveBeenCalled();
+  });
+
+  it("scopes immediate dispatch to the saved reservation instead of claiming unrelated backlog", async () => {
+    serviceRoleRpc.mockResolvedValue({ data: [], error: null });
+    const result = await processNotificationOutboxJob("booking-email-test-secret", "booking-123");
+    expect(serviceRoleRpc).toHaveBeenCalledExactlyOnceWith("claim_booking_notification_outbox", {
+      p_booking: "booking-123",
+    });
+    expect(result.claimed).toBe(0);
   });
 });
 

@@ -6,6 +6,8 @@ import { protectedContext } from "@/lib/protected-context";
 import { hasRole } from "@/domains/auth/policy";
 import { readOwnProfile } from "@/domains/profiles/service";
 import { readOwnTutorListing, listSubjects, listOwnAvailability } from "@/domains/marketplace/service";
+import { listLearningRelationships } from "@/domains/learning/service";
+import { listStudentDiagnosticsForTutor } from "@/domains/learning/onboarding-diagnostics";
 import { TIME_ZONES } from "@/lib/time-zones";
 import { WorkspaceHeading, WorkspaceError, Section, EmptyState, Status } from "@/components/workspace/ui";
 import { WorkflowForm, type WorkflowField } from "@/components/workspace/workflow-form";
@@ -33,11 +35,18 @@ export default async function TutorStudioPage() {
       </Section>
     );
   const loaded = await loadWorkspace(async () => {
-    const [listing, subjects, profile] = await Promise.all([
+    const [listing, subjects, profile, relationships] = await Promise.all([
       readOwnTutorListing(client),
       listSubjects(client),
       readOwnProfile(client),
+      listLearningRelationships(client).catch(() => []),
     ]);
+    const tutorRelationships = relationships.filter((row) => row.studentId !== actor.id);
+    const studentDiagnostics = await listStudentDiagnosticsForTutor(
+      client,
+      actor.id,
+      tutorRelationships.map((row) => row.studentId),
+    ).catch(() => []);
     const schedule = listing ? await listOwnAvailability(client, listing.id) : { rules: [], exceptions: [] };
     const fields: WorkflowField[] = [
       {
@@ -176,10 +185,10 @@ export default async function TutorStudioPage() {
       }),
     ];
     const zones = TIME_ZONES.map((zone) => ({ value: zone, label: zone.replaceAll("_", " ") }));
-    return { listing, profile, schedule, fields, zones };
+    return { listing, profile, schedule, fields, zones, tutorRelationships, studentDiagnostics };
   });
   if (!loaded.ok) return <WorkspaceError title="Tutor studio" error={loaded.error} />;
-  const { listing, profile, schedule, fields, zones } = loaded.value;
+  const { listing, profile, schedule, fields, zones, tutorRelationships, studentDiagnostics } = loaded.value;
   return (
     <>
       <WorkspaceHeading
@@ -408,6 +417,57 @@ export default async function TutorStudioPage() {
             </Section>
           )}
         </div>
+      </div>
+      <div style={{ marginTop: "1.5rem" }}>
+        <Section title="Diagnostic Assessments & Student Readiness" eyebrow="Student context">
+          <p>
+            Review recent booked students&apos; optional onboarding diagnostic levels before sessions, or create a
+            custom diagnostic assessment for a booked learner.
+          </p>
+          {tutorRelationships.length ? (
+            <ul className="workspace-records">
+              {tutorRelationships.slice(0, 6).map((rel) => {
+                const matching = studentDiagnostics.filter((diag) => diag.studentId === rel.studentId);
+                const subjectMatch =
+                  matching.find((diag) => diag.subjectName.toLowerCase() === rel.subjectName.toLowerCase()) ??
+                  matching[0];
+                return (
+                  <li className="workspace-record" key={rel.bookingId}>
+                    <div className="workspace-record-head">
+                      <h3>
+                        {rel.studentName} · {rel.subjectName}
+                      </h3>
+                      <Status>
+                        {subjectMatch
+                          ? `${subjectMatch.levelLabel} (${subjectMatch.scorePercent}%)`
+                          : "No diagnostic yet"}
+                      </Status>
+                    </div>
+                    {subjectMatch ? (
+                      <p className="hint">
+                        {subjectMatch.subjectName}: {subjectMatch.correctCount}/{subjectMatch.totalCount} correct
+                        {subjectMatch.topicBreakdown.length
+                          ? ` · ${subjectMatch.topicBreakdown.map((t) => `${t.topic} (${t.correct}/${t.total})`).join(", ")}`
+                          : ""}
+                      </p>
+                    ) : (
+                      <p className="hint">Student has not completed an onboarding diagnostic yet.</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState title="No booked students yet">
+              Confirmed or completed bookings will appear here with each student&apos;s onboarding diagnostic level.
+            </EmptyState>
+          )}
+          <div className="workspace-actions" style={{ marginTop: "0.75rem" }}>
+            <Link className="button primary compact" href="/assessments">
+              Create or assign a diagnostic assessment →
+            </Link>
+          </div>
+        </Section>
       </div>
     </>
   );

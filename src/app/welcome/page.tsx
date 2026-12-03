@@ -48,6 +48,10 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       description="Tell us how you’ll use Tutor Plus. You can change your name and time zone later; administrator access is only ever granted by an administrator."
     >
       <OnboardingForm suggestedName={status.suggestedName} returnTo={returnTo} />
+      <p className="hint">
+        Joining as a student? Right after setup, you can take an optional 2-minute diagnostic assessment from your
+        dashboard to share your subject level with tutors.
+      </p>
       <div className="auth-switch">
         <span>Signed in with the wrong account?</span>
         <LogoutForm />
