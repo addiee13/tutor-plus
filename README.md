@@ -185,3 +185,9 @@ docs/                   Architecture, requirements, and technical documentation
 ## Academic project
 
 Developed by **Group 11** for **Software Engineering, Fall 2026**, with **Group 8** as the client group and **Dr. Tushara Sadasivuni** as the instructor. The project follows an iterative sprint-based development process, connecting requirements, design, implementation, and validation.
+
+## Future Improvements
+
+- Improve platform perforance
+- Introduce advance analytics for student progress and tutor performance.
+- Expand platform to mobile application.
